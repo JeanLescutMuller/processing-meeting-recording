@@ -54,7 +54,7 @@ It prints the start, the end and (for a video) the crop, `W:H:X:Y` in screen pix
 
 **Keep only the meeting itself** (user, 27 Nov 2026: the first 1:19 of the DS interview's MP4 was the user alone, waiting). The detector takes the first speech, so it counts the user waiting or testing alone as the start. When the +5 s picture shows only the user or the lobby, find when the other person joins: one frame every 30 s (`ffmpeg -ss <s> -i <recording> -frames:v 1 f_<s>.jpg`, then a strip with `hstack`), or the Whisper transcript's first greeting; then `analyse` again with `--start <that second − 2>` (it computes the crop again: look at the new preview) and, if outputs were already made, redo them: the MP4 and the MP3 (delete them by their path), and shift every time of the transcripts by the same seconds. Do the same at the end (`--end`): the last frames must still show the call.
 
-How they are found: the **start and end** are the first and last stretch of speech (10 s with 7 s louder than halfway between the quiet and the median second), ±2 s; the **crop** is the part of the screen that changes from one half-second to the next in 30 moments of the meeting (only the video tiles move), each side moved, pixel by pixel, to the tile's own edge. Wrong: `analyse` again with `--start 250`, `--end 3200` or `--crop 1592:1484:4:848`. Expect it when there was talking or music before the call, a shared screen, or another window playing a video. An audio file: start and end only.
+How they are found: the **start and end** are the first and last stretch of speech (10 s with 7 s louder than halfway between the quiet and the median second), ±2 s; the **crop** is the part of the screen that changes from one half-second to the next in 30 moments of the meeting (only the video tiles move), each side moved, pixel by pixel, to the tile's own edge. Wrong: `analyse` again with `--start 250`, `--end 3200` or `--crop 1592:1484:4:848`. Expect it when there was talking or music before the call, a shared screen, or another window playing a video, or when the other person's camera is off (only the user's own small tile moves: the crop holds only the user; crop the call's whole video area instead, its avatar and name included; 30 Nov 2026). An audio file: start and end only.
 
 ## 4. Make (background)
 
@@ -75,7 +75,35 @@ Always in the background (Bash `run_in_background`), never streaming its output.
 | `… - transcription-gemini.md` | skill `gemini` (free key): a 16 kHz mono copy of the MP3 to Gemini 3.8 Flash, speakers named | 4.4 min |
 | `… - transcript.md` | Gemini merges the two: Gemini's turns and speakers, the likelier words where they differ, names spelled right, fillers out, `[?]` where unsure | |
 
-Gemini is fine for every meeting, a doctor's or a lawyer's too (user, 19 Nov 2026). Gemini busy or out of quota: the run stops with Gemini's message; run `make` again later.
+Gemini is fine for every meeting, a doctor's or a lawyer's too (user, 19 Nov 2026). Gemini busy or out of quota: the run stops with Gemini's message.
+
+### The Gemini API answers 503 (busy) or 429 (quota): Gemini's website, through Claude in Chrome
+
+Never wait or retry in a loop (user, 30 Nov 2026: "use Claude in Chrome to Gemini website"). Whisper's transcript is already in the folder: give its link to the user at once, then:
+
+```
+1 the audio for Gemini   ffmpeg -i "<folder>/<…> - recording.mp3" -ac 1 -ar 16000 -b:a 20k ~/opt/processing-meeting-recording/state/<recording name>/gemini_web.mp3
+                         (under 10 MB, Claude in Chrome's upload limit: 20 kbps = 9 MB for 1 h; the state folder is
+                          readable by every session on the Mac: my-setup's additionalDirectories)
+2 the tab                skill chrome (authorize-tab, profile A: logged in to gemini.google.com), https://gemini.google.com/app
+3 upload                 click "Upload and tools", Escape: hidden <input type=file> appear; find "file-input" → file_upload
+                         on the first one (a click on "Upload files" opens the Mac's file picker: never)
+4 the prompt             the one of recording.py gemini_prompt() (speakers, words), ending "Output only the transcript, in a single code block."
+5 the answer             when "Good response" shows: find "Copy code" → click it → `pbpaste > state/<…>/gemini_web.md`
+                         (never retype it; get_page_text stops at 50,000 characters)
+6 the files              transcription-gemini.md: its front matter says "gemini.google.com (model Auto, through Claude in Chrome)";
+                         transcript.md: run `make` again; the API still refused: a Claude subagent merges, with merge_prompt()'s rules
+```
+
+Measured on 30 Nov 2026 (Prometheus, 31 and 49 min): ~1 min of Gemini each; **its speaker labels were swapped on most turns of the 49 min one** ("Jean: my name's Nikita"): the merge sets each turn's speaker by its content (who asks, who answers, what each said of themselves), never by Gemini's label; its times drift (~1.5 min late by the end): the merge takes Whisper's. agent-firewall may flag the page (the transcript's own text): answer each `ASK-AGENT` with `agent-firewall justify`, the user's request as the reason; a personal fact in the prompt (an employer) is refused: leave it out.
+
+### Faster transcripts: the audio first
+
+`make` does the MP4 (~15 min an hour) before the transcripts. When the user wants the transcript first: `ffmpeg -i "<recording>.mov" -vn -c:a copy "state/audio_first/<recording name> audio.m4a"` (seconds), `analyse` it with the `--start` / `--end` found on the video, `make` it (the MP3 and the transcripts), then `make` the `.mov` (the MP4 only: the rest exists; it deletes the MP3). The " audio" in the name gives it its own work folder: with the same name it reads the video's crop and fails.
+
+### Before the first run on a Mac
+
+macOS blocks reading `~/Desktop` (and `~/Downloads`, `~/Documents`) until the app running Claude has the right: a command there hangs, silently. The user turns on once, by hand: System Settings → Privacy & Security → Full Disk Access → Claude (the app) and the terminal (30 Nov 2026).
 
 ## 5. Check and report
 
