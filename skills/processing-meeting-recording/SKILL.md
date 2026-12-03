@@ -34,7 +34,7 @@ What the user wants after each meeting (user, 19 Nov 2026): a highly compressed 
 
 | Meeting | Folder |
 |---|---|
-| a job interview or recruiter call | its stage folder: `~/gdrive/Unemployment_and_Job_Searches/Interviewing/<YYYY_MM_DD>_<Company>/<YYYY_MM_DD>_<n> <stage> (<person>)/`, the one dated that day; missing: `~/dev/professional/jobs/skills/interview-prep-hr-call/scripts/interviewing_folder.py "<application folder>" "<stage folder>"` (repo jobs, its AGENTS.md) |
+| a job interview or recruiter call | its stage folder: `~/gdrive/Unemployment_and_Job_Searches/Interviewing/<YYYY_MM_DD>_<Company>/<YYYY_MM_DD>_<n>_<Stage>/` (no spaces, no interviewer names: name them at the top of the transcript), the one dated that day; missing: `~/dev/professional/jobs/skills/interview-prep-hr-call/scripts/interviewing_folder.py "<application folder>" "<stage folder>"` (repo jobs, its AGENTS.md) |
 | anything else (doctor, lawyer, administration, a project) | where skill `data-organization` puts it (the Drive's Project / Section / subsection of the subject) |
 | unsure | ask the user |
 
